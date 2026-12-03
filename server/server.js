@@ -7,6 +7,7 @@ const session = require('express-session');
 const passport = require('./config/passport');
 const { validateEnvironment } = require('./config/env');
 const rateLimit = require('./middleware/rateLimit');
+const MongoSessionStore = require('./config/mongoSessionStore');
 
 const productRoutes = require('./routes/productRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -14,6 +15,9 @@ const uploadRoutes = require('./routes/uploadRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const app = express();
+const mongoSessionStore = new MongoSessionStore({
+  collection: mongoose.connection.collection('sessions'),
+});
 
 const isProduction = process.env.NODE_ENV === 'production';
 const configuredOrigins = [process.env.CLIENT_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
@@ -48,6 +52,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 
 app.use(session({
+  store: mongoSessionStore,
   name: 'vastra.sid',
   secret: process.env.SESSION_SECRET,
   resave: false,
@@ -81,6 +86,8 @@ async function startServer() {
   validateEnvironment();
   await mongoose.connect(process.env.MONGO_URI);
   console.log('MongoDB Connected');
+  await mongoSessionStore.ensureIndexes();
+  console.log('MongoDB Session Store Ready');
   const PORT = process.env.PORT || 5000;
   return app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
