@@ -594,3 +594,67 @@ h1 em, h2 em, .category-note__title em, .story__signature em, .newsletter h2 em,
 
 .admin-order__cancellation-reason { margin: 10px 0 0; color: #8a625a; font-size: 10px; }
 .admin-order__cancellation-reason strong { color: #70413d; font-weight: 600; }
+
+
+/* Add-to-bag interaction — tactile boutique feedback */
+.product-card__add {
+  overflow: hidden;
+  transform: translateZ(0);
+  transition: background .24s ease, color .24s ease, box-shadow .24s ease, transform .24s ease;
+}
+.product-card__add:active:not(:disabled) { transform: scale(.985); }
+.product-card__add-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(104,59,59,.22);
+  border-radius: 50%;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), background .24s ease, border-color .24s ease;
+}
+.product-card__add--added {
+  background: #6a4140;
+  color: #fff;
+  box-shadow: 0 5px 16px rgba(82,48,45,.16);
+  animation: add-to-bag-confirm .34s ease both;
+}
+.product-card__add--added .product-card__add-icon {
+  transform: rotate(360deg) scale(1.04);
+  border-color: rgba(255,255,255,.42);
+  background: rgba(255,255,255,.12);
+}
+.product-card__add--added .product-card__add-icon svg { animation: add-check-in .22s ease both; }
+.product-card__add--added:hover:not(:disabled) { background: #6a4140; color: #fff; }
+.bag-button__icon { display: inline-flex; transform-origin: 50% 15%; }
+.bag-count { transform-origin: center; }
+@keyframes bag-icon-arrive {
+  0% { transform: rotate(0) translateY(0); }
+  28% { transform: rotate(-14deg) translateY(-3px); }
+  58% { transform: rotate(11deg) translateY(0); }
+  78% { transform: rotate(-5deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes bag-count-pop {
+  0% { transform: scale(.65); opacity: .55; }
+  65% { transform: scale(1.22); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes add-to-bag-confirm {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+@keyframes add-check-in {
+  from { opacity: 0; transform: scale(.45); }
+  to { opacity: 1; transform: scale(1); }
+}
+.bag-button__icon { animation: bag-icon-arrive .52s cubic-bezier(.2,.8,.2,1); }
+.bag-count { animation: bag-count-pop .32s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .bag-button__icon, .bag-count, .product-card__add--added,
+  .product-card__add--added .product-card__add-icon svg {
+    animation: none !important;
+  }
+  .product-card__add, .product-card__add-icon { transition: none !important; }
+}
