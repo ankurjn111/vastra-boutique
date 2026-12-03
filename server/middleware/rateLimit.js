@@ -1,8 +1,17 @@
-const buckets = new Map();
-
 function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message = 'Too many requests. Please try again later.' } = {}) {
+  // Each limiter gets its own buckets so global, auth, and route limits stay independent.
+  const buckets = new Map();
+
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of buckets) {
+      if (entry.resetAt <= now) buckets.delete(key);
+    }
+  }, 60 * 1000);
+  if (typeof cleanup.unref === 'function') cleanup.unref();
+
   return (req, res, next) => {
-    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
     let entry = buckets.get(key);
 
@@ -22,14 +31,5 @@ function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message = 'Too many r
     return next();
   };
 }
-
-// Bound memory use for this simple single-instance limiter.
-const cleanup = setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of buckets) {
-    if (entry.resetAt <= now) buckets.delete(key);
-  }
-}, 60 * 1000);
-if (typeof cleanup.unref === 'function') cleanup.unref();
 
 module.exports = rateLimit;
