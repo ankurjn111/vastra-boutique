@@ -28,6 +28,12 @@ function App() {
   const [flyingItem, setFlyingItem] = useState(null);
 
   useEffect(() => {
+    if (!bagToast) return undefined;
+    const timer = window.setTimeout(() => setBagToast(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [bagToast]);
+
+  useEffect(() => {
     if (!notice) return undefined;
     const timer = window.setTimeout(() => setNotice(''), 2800);
     return () => window.clearTimeout(timer);
@@ -81,7 +87,7 @@ function App() {
           onSelectSize={(productId, size) => setSelectedSizes((sizes) => ({ ...sizes, [productId]: size }))}
           onAddToCart={(product, size, imageElement) => {
             const added = addToCart(product, size, setNotice);
-            if (!added) return false;
+            if (!added) { setBagToast(null); return false; }
             setBagToast({ name: product.name });
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (!reducedMotion && imageElement) {
@@ -102,7 +108,6 @@ function App() {
                 });
               }
             }
-            window.setTimeout(() => setBagToast(null), 3600);
             return true;
           }}
           onNotice={setNotice}
