@@ -1,11 +1,39 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import formatPrice from '../utils/formatPrice.js';
 
 function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, onNotice }) {
+  const [justAdded, setJustAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addLockRef = useRef(false);
+  const imageRef = useRef(null);
+
+  useEffect(() => {
+    if (!justAdded) return undefined;
+    const timer = window.setTimeout(() => setJustAdded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [justAdded]);
+
+  function handleAddToBag() {
+    if (addLockRef.current || adding) return;
+    addLockRef.current = true;
+    setAdding(true);
+    try {
+      const added = onAddToCart(product, selectedSize, imageRef.current);
+      if (added !== false) setJustAdded(true);
+    } catch {
+      onNotice('We could not add this piece. Please try again.');
+    } finally {
+      window.setTimeout(() => {
+        addLockRef.current = false;
+        setAdding(false);
+      }, 450);
+    }
+  }
+
   return (
     <article className="product-card" key={product._id}>
-      <div className="product-card__image-wrap">
+      <div className="product-card__image-wrap" ref={imageRef}>
         <div className={`product-card__placeholder product-card__placeholder--${index % 4} ${product.images?.[0] ? 'product-card__placeholder--hidden' : ''}`}><span>vastra</span></div>
         {product.images?.[0] && (
           <img
@@ -20,11 +48,13 @@ function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, 
           <Icon name="heart" size={19} />
         </button>
         <button
-          className="product-card__add"
-          onClick={() => onAddToCart(product, selectedSize)}
-          disabled={product.stock === 0}
+          className={`product-card__add${justAdded ? ' product-card__add--added' : ''}`}
+          onClick={handleAddToBag}
+          disabled={product.stock === 0 || adding}
+          aria-live="polite"
         >
-          {product.stock === 0 ? 'Currently unavailable' : 'Add to bag'} <Icon name="plus" size={16} />
+          <span>{product.stock === 0 ? 'Currently unavailable' : justAdded ? 'Added to your bag' : 'Add to bag'}</span>
+          <span className="product-card__add-icon"><Icon name={product.stock === 0 ? 'plus' : justAdded ? 'check' : 'plus'} size={16} /></span>
         </button>
       </div>
       <div className="product-card__info">

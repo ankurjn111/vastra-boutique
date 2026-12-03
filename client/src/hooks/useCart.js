@@ -19,9 +19,15 @@ function useCart() {
   function addToCart(product, size, onNotice) {
     if (product.stock === 0) {
       onNotice('This piece is currently out of stock.');
-      return;
+      return false;
     }
     const chosenSize = size || product.sizes?.[0] || 'One size';
+    const existingItem = cart.find((item) => item.id === product._id && item.size === chosenSize);
+    const stockLimit = Number.isFinite(Number(product.stock)) ? Number(product.stock) : 99;
+    if (existingItem && existingItem.quantity >= stockLimit) {
+      onNotice('You have added all available pieces of this size.');
+      return false;
+    }
     setCart((items) => {
       const existing = items.find((item) => item.id === product._id && item.size === chosenSize);
       if (existing) {
@@ -45,6 +51,7 @@ function useCart() {
       ];
     });
     onNotice(`${product.name} added to your bag.`);
+    return true;
   }
 
   function updateQuantity(id, size, change) {
@@ -58,11 +65,13 @@ function useCart() {
     );
   }
 
+  function clearCart() { setCart([]); }
+
   function removeItem(id, size) {
     setCart((items) => items.filter((item) => item.id !== id || item.size !== size));
   }
 
-  return { cart, cartCount, cartTotal, addToCart, updateQuantity, removeItem };
+  return { cart, cartCount, cartTotal, addToCart, updateQuantity, removeItem, clearCart };
 }
 
 export default useCart;
