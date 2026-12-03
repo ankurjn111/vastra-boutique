@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import formatPrice from '../utils/formatPrice.js';
 
 function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, onNotice }) {
   const [justAdded, setJustAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addLockRef = useRef(false);
+  const imageRef = useRef(null);
 
   useEffect(() => {
     if (!justAdded) return undefined;
@@ -12,13 +15,25 @@ function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, 
   }, [justAdded]);
 
   function handleAddToBag() {
-    const added = onAddToCart(product, selectedSize);
-    if (added !== false) setJustAdded(true);
+    if (addLockRef.current || adding) return;
+    addLockRef.current = true;
+    setAdding(true);
+    try {
+      const added = onAddToCart(product, selectedSize, imageRef.current);
+      if (added !== false) setJustAdded(true);
+    } catch {
+      onNotice('We could not add this piece. Please try again.');
+    } finally {
+      window.setTimeout(() => {
+        addLockRef.current = false;
+        setAdding(false);
+      }, 450);
+    }
   }
 
   return (
     <article className="product-card" key={product._id}>
-      <div className="product-card__image-wrap">
+      <div className="product-card__image-wrap" ref={imageRef}>
         <div className={`product-card__placeholder product-card__placeholder--${index % 4} ${product.images?.[0] ? 'product-card__placeholder--hidden' : ''}`}><span>vastra</span></div>
         {product.images?.[0] && (
           <img
@@ -35,7 +50,7 @@ function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, 
         <button
           className={`product-card__add${justAdded ? ' product-card__add--added' : ''}`}
           onClick={handleAddToBag}
-          disabled={product.stock === 0}
+          disabled={product.stock === 0 || adding}
           aria-live="polite"
         >
           <span>{product.stock === 0 ? 'Currently unavailable' : justAdded ? 'Added to your bag' : 'Add to bag'}</span>
