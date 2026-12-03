@@ -19,7 +19,7 @@ function useCart() {
   function addToCart(product, size, onNotice) {
     if (product.stock === 0) {
       onNotice('This piece is currently out of stock.');
-      return;
+      return false;
     }
     const chosenSize = size || product.sizes?.[0] || 'One size';
     setCart((items) => {
@@ -45,6 +45,7 @@ function useCart() {
       ];
     });
     onNotice(`${product.name} added to your bag.`);
+    return true;
   }
 
   function updateQuantity(id, size, change) {
