@@ -22,6 +22,12 @@ function useCart() {
       return false;
     }
     const chosenSize = size || product.sizes?.[0] || 'One size';
+    const existingItem = cart.find((item) => item.id === product._id && item.size === chosenSize);
+    const stockLimit = Number.isFinite(Number(product.stock)) ? Number(product.stock) : 99;
+    if (existingItem && existingItem.quantity >= stockLimit) {
+      onNotice('You have added all available pieces of this size.');
+      return false;
+    }
     setCart((items) => {
       const existing = items.find((item) => item.id === product._id && item.size === chosenSize);
       if (existing) {
