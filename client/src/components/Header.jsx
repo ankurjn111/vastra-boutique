@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 
 function Header({
@@ -13,6 +13,15 @@ function Header({
   onToggleMobileMenu,
   onCloseMobileMenu,
 }) {
+  const [bagBump, setBagBump] = useState(false);
+
+  useEffect(() => {
+    if (cartCount === undefined) return undefined;
+    setBagBump(true);
+    const timer = window.setTimeout(() => setBagBump(false), 520);
+    return () => window.clearTimeout(timer);
+  }, [cartCount]);
+
   return (
     <>
       <div className="announcement">
@@ -60,9 +69,9 @@ function Header({
             </button>
           )}
           <button className="bag-button" onClick={onOpenCart} aria-label={`Shopping bag, ${cartCount} items`}>
-            <span className="bag-button__icon" key={cartCount}><Icon name="bag" /></span>
+            <span className={`bag-button__icon${bagBump ? " bag-button__icon--bump" : ""}`}><Icon name="bag" /></span>
             <span className="bag-button__label">Bag</span>
-            <span className="bag-count" key={cartCount} aria-live="polite">{cartCount}</span>
+            <span className="bag-count" aria-live="polite">{cartCount}</span>
           </button>
         </div>
       </header>
