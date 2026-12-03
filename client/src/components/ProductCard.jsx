@@ -1,8 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import formatPrice from '../utils/formatPrice.js';
 
 function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, onNotice }) {
+  const [justAdded, setJustAdded] = useState(false);
+
+  useEffect(() => {
+    if (!justAdded) return undefined;
+    const timer = window.setTimeout(() => setJustAdded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [justAdded]);
+
+  function handleAddToBag() {
+    const added = onAddToCart(product, selectedSize);
+    if (added !== false) setJustAdded(true);
+  }
+
   return (
     <article className="product-card" key={product._id}>
       <div className="product-card__image-wrap">
@@ -20,11 +33,13 @@ function ProductCard({ product, index, selectedSize, onSelectSize, onAddToCart, 
           <Icon name="heart" size={19} />
         </button>
         <button
-          className="product-card__add"
-          onClick={() => onAddToCart(product, selectedSize)}
+          className={`product-card__add${justAdded ? ' product-card__add--added' : ''}`}
+          onClick={handleAddToBag}
           disabled={product.stock === 0}
+          aria-live="polite"
         >
-          {product.stock === 0 ? 'Currently unavailable' : 'Add to bag'} <Icon name="plus" size={16} />
+          <span>{product.stock === 0 ? 'Currently unavailable' : justAdded ? 'Added to your bag' : 'Add to bag'}</span>
+          <span className="product-card__add-icon"><Icon name={product.stock === 0 ? 'plus' : justAdded ? 'check' : 'plus'} size={16} /></span>
         </button>
       </div>
       <div className="product-card__info">
