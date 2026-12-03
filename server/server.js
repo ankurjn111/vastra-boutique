@@ -1,7 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const helmet = require('helmet');
 require('dotenv').config();
 
 const session = require('express-session');
@@ -17,22 +16,24 @@ const orderRoutes = require('./routes/orderRoutes');
 const app = express();
 
 const isProduction = process.env.NODE_ENV === 'production';
-const allowedOrigins = new Set(
-  [process.env.CLIENT_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean)
-    .map((value) => new URL(value).origin)
-);
+const configuredOrigins = [process.env.CLIENT_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
+  .map((value) => String(value || '').trim()).filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins.map((value) => new URL(value).origin));
 
-if (process.env.TRUST_PROXY === 'true') {
-  app.set('trust proxy', 1);
-}
-
+if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: 'cross-origin' },
-  contentSecurityPolicy: false, // Configure CSP after confirming Maps, Cloudinary and OAuth asset origins.
-}));
+
+// Baseline security headers. CSP remains disabled until all client asset origins are inventoried.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  if (isProduction) res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  next();
+});
+
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin)) return callback(null, true);
@@ -55,16 +56,14 @@ app.use(session({
   cookie: {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: 10 * 60 * 1000,
   },
 }));
 app.use(passport.initialize());
 app.use(passport.session());
 
-app.get('/', (req, res) => {
-  res.json({ message: 'Vastra Boutique API is running' });
-});
+app.get('/', (req, res) => res.json({ message: 'Vastra Boutique API is running' }));
 app.use('/api/products', productRoutes);
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }), authRoutes);
 app.use('/api/upload', uploadRoutes);
@@ -73,17 +72,9 @@ app.use('/api/orders', orderRoutes);
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err.message === 'Origin is not allowed by CORS') {
-    return res.status(403).json({ message: 'This website origin is not allowed.' });
-  }
-  console.error('Unhandled API error:', {
-    name: err.name || 'Error',
-    status: err.status || 500,
-    path: req.path,
-  });
-  return res.status(err.status || 500).json({
-    message: err.status && err.status < 500 ? err.message : 'An unexpected server error occurred.',
-  });
+  if (err.message === 'Origin is not allowed by CORS') return res.status(403).json({ message: 'This website origin is not allowed.' });
+  console.error('Unhandled API error:', { name: err.name || 'Error', status: err.status || 500, path: req.path });
+  return res.status(err.status || 500).json({ message: err.status && err.status < 500 ? err.message : 'An unexpected server error occurred.' });
 });
 
 async function startServer() {
@@ -93,12 +84,5 @@ async function startServer() {
   const PORT = process.env.PORT || 5000;
   return app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
-
-if (require.main === module) {
-  startServer().catch((error) => {
-    console.error(error.message);
-    process.exit(1);
-  });
-}
-
+if (require.main === module) startServer().catch((error) => { console.error(error.message); process.exit(1); });
 module.exports = app;
