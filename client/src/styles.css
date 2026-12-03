@@ -746,3 +746,21 @@ h1 em, h2 em, .category-note__title em, .story__signature em, .newsletter h2 em,
   .cart-flight { display: none !important; animation: none !important; }
   .toast--cart, .toast--error, .bag-button__icon { animation: none !important; }
 }
+
+
+/* Header bag: render one stable icon; animate only on count changes */
+.bag-button { flex: 0 0 auto; white-space: nowrap; }
+.bag-button__icon {
+  display: inline-flex;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transform-origin: 50% 15%;
+  animation: none !important;
+}
+.bag-button__icon::after { content: none !important; }
+.bag-button__icon--bump { animation: bag-icon-arrive .52s cubic-bezier(.2,.8,.2,1) !important; }
+.bag-count { flex: 0 0 19px; animation: none; }
