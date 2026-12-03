@@ -60,9 +60,9 @@ function Header({
             </button>
           )}
           <button className="bag-button" onClick={onOpenCart} aria-label={`Shopping bag, ${cartCount} items`}>
-            <Icon name="bag" />
+            <span className="bag-button__icon" key={cartCount}><Icon name="bag" /></span>
             <span className="bag-button__label">Bag</span>
-            <span className="bag-count">{cartCount}</span>
+            <span className="bag-count" key={cartCount} aria-live="polite">{cartCount}</span>
           </button>
         </div>
       </header>
